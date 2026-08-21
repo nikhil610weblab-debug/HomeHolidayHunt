@@ -1,0 +1,112 @@
+@import "leaflet/dist/leaflet.css";
+@import "tailwindcss";
+
+@theme {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-script: var(--font-script), cursive;
+  --color-bg: #030816;
+  --color-bg-soft: #071126;
+  --color-panel: #0b1428;
+  --color-panel-2: #0a1122;
+  --color-border: rgba(255, 255, 255, 0.12);
+  --color-red: #dc2626;
+  --color-red-dark: #991b1b;
+  --color-green: #16a34a;
+  --color-green-dark: #0f7a37;
+  --color-purple: #7c3aed;
+  --color-purple-dark: #5b21b6;
+  --color-gold: #f3ad2f;
+  --color-gold-soft: #ffd477;
+  --color-ink: #f8fafc;
+  --color-muted: #a8b1c2;
+  --color-muted-2: #68748a;
+}
+
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  background: #030816;
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+}
+* { box-sizing: border-box; }
+.font-script { font-family: var(--font-script); }
+
+.holiday-gradient {
+  background-image: linear-gradient(90deg, #c91d19 0%, #a75d24 48%, #08752e 100%);
+}
+.holiday-gradient-soft {
+  background-image: linear-gradient(135deg, rgba(220,38,38,.16), rgba(124,58,237,.13), rgba(22,163,74,.16));
+}
+.card-glass {
+  background: linear-gradient(145deg, rgba(12,20,39,.86), rgba(5,11,24,.82));
+  border: 1px solid rgba(255,255,255,.11);
+  box-shadow: 0 18px 55px rgba(0,0,0,.28), inset 0 1px 0 rgba(255,255,255,.035);
+  backdrop-filter: blur(14px);
+}
+
+/* Seasonal page atmosphere */
+.holiday-page {
+  position: relative;
+  overflow: hidden;
+  min-height: 100vh;
+  background:
+    radial-gradient(circle at 72% 8%, rgba(146,57,14,.18), transparent 26%),
+    radial-gradient(circle at 12% 24%, rgba(38,83,150,.15), transparent 28%),
+    linear-gradient(180deg, #020713 0%, #041026 48%, #020715 100%);
+}
+.holiday-page::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: .36;
+  background-image:
+    radial-gradient(circle at 12% 16%, #fff 0 1px, transparent 1.7px),
+    radial-gradient(circle at 78% 21%, #ffd477 0 1.2px, transparent 1.9px),
+    radial-gradient(circle at 44% 42%, #fff 0 1px, transparent 1.6px),
+    radial-gradient(circle at 91% 57%, #ffd477 0 1px, transparent 1.8px),
+    radial-gradient(circle at 26% 78%, #fff 0 1px, transparent 1.6px);
+  background-size: 280px 280px, 340px 340px, 410px 410px, 300px 300px, 390px 390px;
+}
+.string-lights {
+  position: absolute;
+  z-index: 1;
+  top: -16px;
+  left: -4%;
+  width: 62%;
+  height: 105px;
+  pointer-events: none;
+  border-top: 1px solid rgba(255,255,255,.05);
+  border-radius: 50%;
+  transform: rotate(-4deg);
+  background-image: radial-gradient(circle, #ffd77a 0 3px, rgba(255,172,45,.24) 4px, transparent 8px);
+  background-size: 52px 36px;
+  filter: drop-shadow(0 0 7px rgba(255,174,47,.7));
+  opacity: .9;
+}
+
+.hero-house {
+  background-image:
+    linear-gradient(90deg, rgba(3,8,22,.92) 0%, rgba(3,8,22,.32) 42%, rgba(3,8,22,.05) 100%),
+    linear-gradient(0deg, rgba(3,8,22,.45), transparent 48%),
+    url('/images/holiday-house-hero.jpg');
+  background-size: cover;
+  background-position: center;
+  min-height: 500px;
+}
+
+.glow-purple { box-shadow: 0 0 28px rgba(124,58,237,.28); }
+.glow-gold { box-shadow: 0 0 24px rgba(243,173,47,.2); }
+
+@keyframes twinkle { 0%,100% { opacity:.35; transform:scale(.9); } 50% { opacity:1; transform:scale(1.15); } }
+.twinkle { animation: twinkle 2.4s ease-in-out infinite; }
+
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: #030816; }
+::-webkit-scrollbar-thumb { background: #18233b; border-radius: 8px; }
+
+.leaflet-container { font-family: var(--font-sans); background: #071126; }
+.leaflet-control-zoom a { background: #0b1428 !important; color: #f8fafc !important; border-color: rgba(255,255,255,.12) !important; }
+.leaflet-popup-content-wrapper, .leaflet-popup-tip { background: #0b1428; color: #f8fafc; }
+.leaflet-popup-content { margin: 12px 14px; }

@@ -1,0 +1,12 @@
+/node_modules
+/.next/
+/out/
+/build
+.env*.local
+.DS_Store
+*.pem
+npm-debug.log*
+next-env.d.ts
+/app/generated/**
+dev.db
+dev.db-journal
