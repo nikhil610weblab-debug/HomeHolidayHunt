@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useMemo, useState } from "react";
+export type { AuthRole } from "./auth";
 import type { AuthRole } from "./auth";
 
 export type AuthMode = "login" | "signup";
@@ -15,7 +16,7 @@ type AuthModalState = {
 
 type AuthModalContextValue = AuthModalState & {
   openLogin: () => void;
-  openSignup: () => void;
+  openSignup: (role?: AuthRole) => void;
   chooseRole: (role: AuthRole) => void;
   backToRoleSelection: () => void;
   close: () => void;
@@ -36,8 +37,13 @@ export function AuthModalProvider({ children }: { children: React.ReactNode }) {
     setState({ isOpen: true, mode: "login", role: null, step: "role" });
   }, []);
 
-  const openSignup = useCallback(() => {
-    setState({ isOpen: true, mode: "signup", role: null, step: "role" });
+  const openSignup = useCallback((role?: AuthRole) => {
+    setState({
+      isOpen: true,
+      mode: "signup",
+      role: role ?? null,
+      step: role ? "form" : "role",
+    });
   }, []);
 
   const chooseRole = useCallback((role: AuthRole) => {

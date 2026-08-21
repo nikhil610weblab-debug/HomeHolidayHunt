@@ -43,7 +43,7 @@ export default function SiteHeader() {
           ) : (
             <>
               <button onClick={openLogin} className="rounded-lg border border-white/15 bg-white/[.02] px-4 py-2 text-[13px] font-medium text-white hover:bg-white/[.06]">Log In</button>
-              <button onClick={openSignup} className="rounded-lg bg-purple px-4 py-2 text-[13px] font-semibold text-white shadow-[0_0_18px_rgba(124,58,237,.3)] hover:bg-purple-dark">Sign Up</button>
+              <button onClick={() => openSignup()} className="rounded-lg bg-purple px-4 py-2 text-[13px] font-semibold text-white shadow-[0_0_18px_rgba(124,58,237,.3)] hover:bg-purple-dark">Sign Up</button>
             </>
           )}
         </div>
