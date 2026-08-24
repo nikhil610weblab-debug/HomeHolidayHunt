@@ -1,0 +1,119 @@
+generator client {
+  provider     = "prisma-client"
+  output       = "../app/generated/prisma"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "sqlite"
+  
+}
+
+model User {
+  id           String        @id @default(cuid())
+  name         String
+  email        String        @unique
+  passwordHash String
+  xp           Int           @default(0)
+  createdAt    DateTime      @default(now())
+  homes        Home[]
+  nominations  Nomination[]
+  messages     Message[]
+  tours        Tour[]
+}
+
+model Event {
+  id        String   @id @default(cuid())
+  name      String
+  slug      String   @unique
+  icon      String   @default("tree")
+  startDate DateTime
+  endDate   DateTime
+  status    String   @default("upcoming") // active | upcoming | ended
+  coverUrl  String?
+  homes     Home[]
+}
+
+model Home {
+  id           String       @id @default(cuid())
+  address      String
+  city         String
+  state        String
+  lat          Float
+  lng          Float
+  title        String?
+  description  String?
+  photoUrl     String?
+  isActive     Boolean      @default(true)
+  ratingAvg    Float        @default(0)
+  ratingCount  Int          @default(0)
+  slug         String       @unique
+  ownerId      String?
+  owner        User?        @relation(fields: [ownerId], references: [id])
+  eventId      String?
+  event        Event?       @relation(fields: [eventId], references: [id])
+  messages     Message[]
+  tourStops    TourStop[]
+  createdAt    DateTime     @default(now())
+}
+
+model Nomination {
+  id         String   @id @default(cuid())
+  address    String
+  lat        Float?
+  lng        Float?
+  notes      String?
+  photoUrl   String?
+  status     String   @default("pending") // pending | approved | rejected
+  nominatorId String?
+  nominator  User?    @relation(fields: [nominatorId], references: [id])
+  createdAt  DateTime @default(now())
+}
+
+model Tour {
+  id        String     @id @default(cuid())
+  name      String     @default("My Holiday Tour")
+  userId    String?
+  user      User?      @relation(fields: [userId], references: [id])
+  stops     TourStop[]
+  createdAt DateTime   @default(now())
+}
+
+model TourStop {
+  id        String  @id @default(cuid())
+  tourId    String
+  tour      Tour    @relation(fields: [tourId], references: [id])
+  homeId    String
+  home      Home    @relation(fields: [homeId], references: [id])
+  order     Int
+  distanceMi Float  @default(0)
+  driveMin   Int    @default(0)
+}
+
+model Message {
+  id        String   @id @default(cuid())
+  homeId    String
+  home      Home     @relation(fields: [homeId], references: [id])
+  authorId  String?
+  author    User?    @relation(fields: [authorId], references: [id])
+  authorName String  @default("Guest")
+  body      String
+  rating    Int?
+  createdAt DateTime @default(now())
+}
+
+model Sponsor {
+  id       String @id @default(cuid())
+  name     String
+  logoUrl  String?
+  url      String?
+  tier     String @default("local") // local | gold | platinum
+}
+
+model Alert {
+  id        String   @id @default(cuid())
+  title     String
+  body      String
+  eventId   String?
+  createdAt DateTime @default(now())
+}
