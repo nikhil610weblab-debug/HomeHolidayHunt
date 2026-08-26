@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import FeatureDetailView from "@/app/components/FeatureDetailView";
 import { FEATURES } from "@/lib/siteContent";
-import { prisma } from "@/lib/db";
+import { listSponsorsRequest } from "@/lib/api";
 import { CrownIcon } from "@/lib/icons";
 
 const feature = FEATURES.find((f) => f.slug === "support-local")!;
@@ -20,11 +20,10 @@ const TIER_LABEL: Record<string, string> = {
 export default async function SupportLocalPage() {
   let sponsors: { id: string; name: string; tier: string }[] = [];
   try {
-    sponsors = await prisma.sponsor.findMany({
-      orderBy: [{ tier: "asc" }, { name: "asc" }],
-    });
+    const res = await listSponsorsRequest();
+    sponsors = res.sponsors;
   } catch {
-    // DB not migrated/seeded yet — page still renders without the live list.
+    // Backend not running/seeded yet — page still renders without the live list.
     sponsors = [];
   }
 
@@ -34,8 +33,9 @@ export default async function SupportLocalPage() {
         <h2 className="text-[18px] font-bold text-white">This Year&apos;s Sponsors</h2>
         {sponsors.length === 0 ? (
           <p className="mt-2 text-[13.5px] text-white/50">
-            Sponsors will appear here once the database has been seeded — run{" "}
-            <code className="rounded bg-panel-2 px-1.5 py-0.5 text-[12px]">npm run db:seed</code>.
+            Sponsors will appear here once the backend is running and seeded — run{" "}
+            <code className="rounded bg-panel-2 px-1.5 py-0.5 text-[12px]">npm run db:seed</code>{" "}
+            in <code className="rounded bg-panel-2 px-1.5 py-0.5 text-[12px]">/backend</code>.
           </p>
         ) : (
           <div className="mt-4 grid gap-3 sm:grid-cols-2">

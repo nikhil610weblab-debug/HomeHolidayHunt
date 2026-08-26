@@ -8,6 +8,7 @@ import {
   Popup,
   TileLayer,
   useMap,
+  useMapEvents,
   ZoomControl,
 } from "react-leaflet";
 import type { LatLngExpression } from "leaflet";
@@ -20,6 +21,8 @@ export type LeafletPin = {
   kind?: "home" | "event";
 };
 
+export type DraftPin = { lat: number; lng: number };
+
 type LeafletMapProps = {
   center: LatLngExpression;
   zoom?: number;
@@ -28,7 +31,18 @@ type LeafletMapProps = {
   showLocate?: boolean;
   className?: string;
   children?: React.ReactNode;
+  onMapClick?: (lat: number, lng: number) => void;
+  draftPin?: DraftPin | null;
 };
+
+function ClickHandler({ onMapClick }: { onMapClick?: (lat: number, lng: number) => void }) {
+  useMapEvents({
+    click(e) {
+      onMapClick?.(e.latlng.lat, e.latlng.lng);
+    },
+  });
+  return null;
+}
 
 function MapViewport({
   center,
@@ -78,6 +92,8 @@ export default function LeafletMap({
   showLocate = false,
   className = "",
   children,
+  onMapClick,
+  draftPin = null,
 }: LeafletMapProps) {
   const [locateRequested, setLocateRequested] = useState(false);
 
@@ -102,6 +118,30 @@ export default function LeafletMap({
           locateRequested={locateRequested}
           onLocateDone={() => setLocateRequested(false)}
         />
+
+        {onMapClick && <ClickHandler onMapClick={onMapClick} />}
+
+        {draftPin && (
+          <CircleMarker
+            center={[draftPin.lat, draftPin.lng]}
+            radius={10}
+            pathOptions={{
+              color: "#ffffff",
+              weight: 2,
+              fillColor: "#f59e0b",
+              fillOpacity: 1,
+            }}
+          >
+            <Popup>
+              <div className="min-w-[140px]">
+                <strong>Dropped pin</strong>
+                <div className="mt-1 text-xs">
+                  {draftPin.lat.toFixed(5)}, {draftPin.lng.toFixed(5)}
+                </div>
+              </div>
+            </Popup>
+          </CircleMarker>
+        )}
 
         {route.length > 1 && (
           <Polyline
@@ -150,3 +190,4 @@ export default function LeafletMap({
     </div>
   );
 }
+ 

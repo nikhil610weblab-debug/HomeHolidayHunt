@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import type { LatLngExpression } from "leaflet";
-import type { LeafletPin } from "./LeafletMap";
+import type { DraftPin, LeafletPin } from "./LeafletMap";
 
 const LeafletMap = dynamic(() => import("./LeafletMap"), {
   ssr: false,
@@ -20,6 +20,8 @@ export default function HuntMap({
   zoom = 11,
   pins,
   route,
+  onMapClick,
+  draftPin,
 }: {
   children?: React.ReactNode;
   showLocate?: boolean;
@@ -27,6 +29,8 @@ export default function HuntMap({
   zoom?: number;
   pins?: LeafletPin[];
   route?: LatLngExpression[];
+  onMapClick?: (lat: number, lng: number) => void;
+  draftPin?: DraftPin | null;
 }) {
   return (
     <LeafletMap
@@ -35,6 +39,8 @@ export default function HuntMap({
       pins={pins}
       route={route}
       showLocate={showLocate}
+      onMapClick={onMapClick}
+      draftPin={draftPin}
     >
       {children}
     </LeafletMap>

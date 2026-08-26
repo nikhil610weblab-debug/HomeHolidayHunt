@@ -3,6 +3,7 @@
 import Link from "next/link";
 import Logo from "./Logo";
 import { useAuthModal } from "@/lib/AuthModalContext";
+import { useAuth } from "@/lib/AuthContext";
 
 const LINKS = [
   { label: "Near Me", href: "/h?tab=near-me" },
@@ -14,6 +15,7 @@ const LINKS = [
 
 export default function SiteHeader() {
   const { openLogin, openSignup } = useAuthModal();
+  const { user, logout } = useAuth();
 
   return (
     <header className="relative z-40 border-b border-white/10 bg-[#020713]/70 backdrop-blur-xl">
@@ -23,11 +25,26 @@ export default function SiteHeader() {
           {LINKS.map((l) => <Link key={l.label} href={l.href} className="text-[13.5px] font-medium text-white/75 transition hover:text-white">{l.label}</Link>)}
         </nav>
         <div className="flex items-center gap-2.5">
-          <button onClick={openLogin} className="rounded-lg border border-white/15 bg-white/[.02] px-4 py-2 text-[13px] font-medium text-white hover:bg-white/[.06]">Log In</button>
-          <button onClick={() => openSignup()} className="rounded-lg bg-purple px-4 py-2 text-[13px] font-semibold text-white shadow-[0_0_18px_rgba(124,58,237,.3)] hover:bg-purple-dark">Sign Up</button>
+          {user ? (
+            <>
+              <span className="hidden text-[13px] font-medium text-white/85 sm:inline">
+                Hi, {user.name.split(" ")[0]}
+              </span>
+              <button
+                onClick={logout}
+                className="rounded-lg border border-white/15 bg-white/[.02] px-4 py-2 text-[13px] font-medium text-white hover:bg-white/[.06]"
+              >
+                Log Out
+              </button>
+            </>
+          ) : (
+            <>
+              <button onClick={openLogin} className="rounded-lg border border-white/15 bg-white/[.02] px-4 py-2 text-[13px] font-medium text-white hover:bg-white/[.06]">Log In</button>
+              <button onClick={() => openSignup()} className="rounded-lg bg-purple px-4 py-2 text-[13px] font-semibold text-white shadow-[0_0_18px_rgba(124,58,237,.3)] hover:bg-purple-dark">Sign Up</button>
+            </>
+          )}
         </div>
       </div>
     </header>
   );
 }
-

@@ -5,6 +5,8 @@ module.exports = (sequelize, DataTypes) => {
   class Nomination extends Model {
     static associate(models) {
       Nomination.belongsTo(models.User, { foreignKey: "nominatorId", as: "nominator" });
+      Nomination.belongsTo(models.User, { foreignKey: "reviewerId", as: "reviewer" });
+      Nomination.belongsTo(models.Home, { foreignKey: "homeId", as: "home" });
     }
   }
 
@@ -22,6 +24,9 @@ module.exports = (sequelize, DataTypes) => {
         defaultValue: "pending",
       },
       nominatorId: { type: DataTypes.UUID, field: "nominator_id" },
+      reviewerId: { type: DataTypes.UUID, field: "reviewer_id" },
+      homeId: { type: DataTypes.UUID, field: "home_id" },
+      reviewedAt: { type: DataTypes.DATE, field: "reviewed_at" },
     },
     {
       sequelize,

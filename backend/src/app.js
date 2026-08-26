@@ -7,6 +7,8 @@ require("dotenv").config();
 const authRoutes = require("./routes/authRoutes");
 const homeRoutes = require("./routes/homeRoutes");
 const nominationRoutes = require("./routes/nominationRoutes");
+const messageRoutes = require("./routes/messageRoutes");
+const eventRoutes = require("./routes/eventRoutes");
 const publicRoutes = require("./routes/publicRoutes");
 const { notFound, errorHandler } = require("./middleware/error");
 
@@ -27,6 +29,8 @@ app.get("/api/health", (req, res) => {
 app.use("/api/auth", authRoutes);
 app.use("/api/homes", homeRoutes);
 app.use("/api/nominations", nominationRoutes);
+app.use("/api/messages", messageRoutes);
+app.use("/api/events", eventRoutes);
 app.use("/api", publicRoutes);
 
 app.use(notFound);

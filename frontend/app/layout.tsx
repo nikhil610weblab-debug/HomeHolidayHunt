@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Inter, Dancing_Script } from "next/font/google";
 import "./globals.css";
 import { AuthModalProvider } from "@/lib/AuthModalContext";
+import { AuthProvider } from "@/lib/AuthContext";
 import AuthModal from "./components/AuthModal";
 
 const inter = Inter({
@@ -32,12 +33,13 @@ export default function RootLayout({
         suppressHydrationWarning
         className={`${inter.variable} ${script.variable} antialiased`}
       >
-        <AuthModalProvider>
-          {children}
-          <AuthModal />
-        </AuthModalProvider>
+        <AuthProvider>
+          <AuthModalProvider>
+            {children}
+            <AuthModal />
+          </AuthModalProvider>
+        </AuthProvider>
       </body>
     </html>
   );
 }
-

@@ -31,6 +31,28 @@ async function getHome(req, res, next) {
   }
 }
 
+async function getHomeBySlug(req, res, next) {
+  try {
+    const home = await Home.findOne({ where: { slug: req.params.slug } });
+    if (!home) return res.status(404).json({ success: false, error: "Home not found" });
+    res.json({ success: true, home });
+  } catch (error) {
+    next(error);
+  }
+}
+
+async function getMyHomes(req, res, next) {
+  try {
+    const homes = await Home.findAll({
+      where: { ownerId: req.user.id },
+      order: [["createdAt", "DESC"]],
+    });
+    res.json({ success: true, homes });
+  } catch (error) {
+    next(error);
+  }
+}
+
 async function createHome(req, res, next) {
   try {
     const { address, city, state, lat, lng, title, description, photoUrl, eventId } = req.body || {};
@@ -50,4 +72,4 @@ async function createHome(req, res, next) {
   }
 }
 
-module.exports = { listHomes, getHome, createHome };
+module.exports = { listHomes, getHome, getHomeBySlug, getMyHomes, createHome };

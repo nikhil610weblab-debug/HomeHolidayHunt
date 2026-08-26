@@ -4,12 +4,14 @@ import { useEffect, useState } from "react";
 import {
   CloseIcon,
   EyeIcon,
-  GoogleIcon,
   HouseIcon,
   ShieldIcon,
   UserIcon,
+  WarningIcon,
 } from "@/lib/icons";
 import { useAuthModal, type AuthRole } from "@/lib/AuthModalContext";
+import { useAuth, ApiError } from "@/lib/AuthContext";
+import { useGoogleSignIn } from "@/lib/useGoogleSignIn";
 
 const ROLES: { id: AuthRole; label: string; desc: string; icon: typeof UserIcon }[] = [
   {
@@ -32,9 +34,39 @@ const ROLES: { id: AuthRole; label: string; desc: string; icon: typeof UserIcon 
   },
 ];
 
+const emptyLogin = { email: "", password: "" };
+const emptySignup = {
+  name: "",
+  email: "",
+  phone: "",
+  address: "",
+  password: "",
+  confirmPassword: "",
+};
+
 export default function AuthModal() {
   const { isOpen, mode, role, close, setMode, setRole } = useAuthModal();
+  const { login, register, loginWithGoogle } = useAuth();
   const [showPw, setShowPw] = useState(false);
+  const [showConfirmPw, setShowConfirmPw] = useState(false);
+
+  const [loginForm, setLoginForm] = useState(emptyLogin);
+  const [signupForm, setSignupForm] = useState(emptySignup);
+  const [error, setError] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const { buttonRef, isConfigured } = useGoogleSignIn(async (credential) => {
+    setError(null);
+    setIsSubmitting(true);
+    try {
+      await loginWithGoogle(credential, role === "admin" ? "viewer" : role);
+      close();
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Google sign-in failed. Please try again.");
+    } finally {
+      setIsSubmitting(false);
+    }
+  });
 
   useEffect(() => {
     if (!isOpen) return;
@@ -49,7 +81,78 @@ export default function AuthModal() {
     };
   }, [isOpen, close]);
 
+  // Reset transient form state whenever the modal is (re)opened or the mode changes
+  useEffect(() => {
+    if (!isOpen) return;
+    setError(null);
+    setLoginForm(emptyLogin);
+    setSignupForm(emptySignup);
+  }, [isOpen, mode]);
+
   if (!isOpen) return null;
+
+  async function handleLogin(e: React.FormEvent) {
+    e.preventDefault();
+    setError(null);
+
+    if (!loginForm.email || !loginForm.password) {
+      setError("Please enter your email/phone and password.");
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      await login(loginForm.email.trim(), loginForm.password);
+      close();
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Something went wrong. Please try again.");
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
+
+  async function handleSignup(e: React.FormEvent) {
+    e.preventDefault();
+    setError(null);
+
+    if (!signupForm.name || !signupForm.email || !signupForm.password || !signupForm.confirmPassword) {
+      setError("Please fill in your name, email, and password.");
+      return;
+    }
+
+    if (signupForm.password.length < 8) {
+      setError("Password must be at least 8 characters long.");
+      return;
+    }
+
+    if (signupForm.password !== signupForm.confirmPassword) {
+      setError("Passwords do not match.");
+      return;
+    }
+
+    if (role === "admin") {
+      setError("Admin accounts can't be self-registered. Please choose Viewer or Homeowner.");
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      await register({
+        name: signupForm.name.trim(),
+        email: signupForm.email.trim(),
+        password: signupForm.password,
+        confirmPassword: signupForm.confirmPassword,
+        phone: signupForm.phone.trim() || undefined,
+        address: signupForm.address.trim() || undefined,
+        role,
+      });
+      close();
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Something went wrong. Please try again.");
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
 
   return (
     <div
@@ -91,8 +194,15 @@ export default function AuthModal() {
           </button>
         </div>
 
+        {error && (
+          <div className="mt-4 flex items-start gap-2 rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2.5 text-[12.5px] text-red-300">
+            <WarningIcon width={15} height={15} className="mt-0.5 shrink-0" />
+            <span>{error}</span>
+          </div>
+        )}
+
         {mode === "login" ? (
-          <>
+          <form onSubmit={handleLogin}>
             <h2 className="mt-5 text-[20px] font-bold text-ink">Welcome Back!</h2>
             <p className="mt-1 text-[13px] text-muted">
               Log in to continue your holiday adventure.
@@ -102,6 +212,10 @@ export default function AuthModal() {
               Email or Phone
             </label>
             <input
+              type="text"
+              autoComplete="username"
+              value={loginForm.email}
+              onChange={(e) => setLoginForm((f) => ({ ...f, email: e.target.value }))}
               placeholder="Enter your email or phone"
               className="mt-1.5 w-full rounded-lg border border-border bg-panel-2 px-3.5 py-2.5 text-[14px] text-ink placeholder:text-muted-2 outline-none focus:border-green"
             />
@@ -112,6 +226,9 @@ export default function AuthModal() {
             <div className="relative mt-1.5">
               <input
                 type={showPw ? "text" : "password"}
+                autoComplete="current-password"
+                value={loginForm.password}
+                onChange={(e) => setLoginForm((f) => ({ ...f, password: e.target.value }))}
                 placeholder="Enter your password"
                 className="w-full rounded-lg border border-border bg-panel-2 px-3.5 py-2.5 pr-10 text-[14px] text-ink placeholder:text-muted-2 outline-none focus:border-green"
               />
@@ -134,8 +251,12 @@ export default function AuthModal() {
               </a>
             </div>
 
-            <button className="mt-5 w-full rounded-lg holiday-gradient py-2.75 text-[14px] font-semibold text-white shadow-[0_0_16px_rgba(220,38,38,0.3)] hover:brightness-110">
-              Log In
+            <button
+              type="submit"
+              disabled={isSubmitting}
+              className="mt-5 w-full rounded-lg holiday-gradient py-2.75 text-[14px] font-semibold text-white shadow-[0_0_16px_rgba(220,38,38,0.3)] hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {isSubmitting ? "Logging in…" : "Log In"}
             </button>
 
             <div className="my-4 flex items-center gap-3 text-[11px] text-muted-2">
@@ -144,23 +265,21 @@ export default function AuthModal() {
               <span className="h-px flex-1 bg-border" />
             </div>
 
-            <button className="flex w-full items-center justify-center gap-2 rounded-lg border border-border bg-panel-2 py-2.5 text-[13.5px] font-medium text-ink hover:bg-panel">
-              <GoogleIcon />
-              Continue with Google
-            </button>
+            <GoogleButtonSlot buttonRef={buttonRef} isConfigured={isConfigured} />
 
             <p className="mt-4 text-center text-[12.5px] text-muted">
               New here?{" "}
               <button
+                type="button"
                 onClick={() => setMode("signup")}
                 className="font-semibold text-green hover:underline"
               >
                 Create an account
               </button>
             </p>
-          </>
+          </form>
         ) : (
-          <>
+          <form onSubmit={handleSignup}>
             <h2 className="mt-5 text-[20px] font-bold text-ink">Create Your Account</h2>
             <p className="mt-1 text-[13px] text-muted">
               Choose how you&apos;ll use Home Holiday Hunt.
@@ -173,6 +292,7 @@ export default function AuthModal() {
                 return (
                   <button
                     key={r.id}
+                    type="button"
                     onClick={() => setRole(r.id)}
                     className={`flex items-center gap-3 rounded-lg border p-3 text-left transition ${
                       isActive
@@ -202,9 +322,18 @@ export default function AuthModal() {
                 );
               })}
             </div>
+            {role === "admin" && (
+              <p className="mt-2 text-[11.5px] text-amber-300/90">
+                Admin accounts are granted by an existing admin, not through self sign-up — you can
+                still fill this out, but the account will be created as a Viewer.
+              </p>
+            )}
 
             <label className="mt-4 block text-[12.5px] font-medium text-muted">Full Name</label>
             <input
+              autoComplete="name"
+              value={signupForm.name}
+              onChange={(e) => setSignupForm((f) => ({ ...f, name: e.target.value }))}
               placeholder="Enter your name"
               className="mt-1.5 w-full rounded-lg border border-border bg-panel-2 px-3.5 py-2.5 text-[14px] text-ink placeholder:text-muted-2 outline-none focus:border-green"
             />
@@ -213,7 +342,34 @@ export default function AuthModal() {
               Email or Phone
             </label>
             <input
+              type="text"
+              autoComplete="email"
+              value={signupForm.email}
+              onChange={(e) => setSignupForm((f) => ({ ...f, email: e.target.value }))}
               placeholder="Enter your email or phone"
+              className="mt-1.5 w-full rounded-lg border border-border bg-panel-2 px-3.5 py-2.5 text-[14px] text-ink placeholder:text-muted-2 outline-none focus:border-green"
+            />
+
+            <label className="mt-4 block text-[12.5px] font-medium text-muted">
+              Phone Number <span className="text-muted-2 font-normal">(optional)</span>
+            </label>
+            <input
+              type="tel"
+              autoComplete="tel"
+              value={signupForm.phone}
+              onChange={(e) => setSignupForm((f) => ({ ...f, phone: e.target.value }))}
+              placeholder="e.g. (555) 123-4567"
+              className="mt-1.5 w-full rounded-lg border border-border bg-panel-2 px-3.5 py-2.5 text-[14px] text-ink placeholder:text-muted-2 outline-none focus:border-green"
+            />
+
+            <label className="mt-4 block text-[12.5px] font-medium text-muted">
+              Address <span className="text-muted-2 font-normal">(optional)</span>
+            </label>
+            <input
+              autoComplete="street-address"
+              value={signupForm.address}
+              onChange={(e) => setSignupForm((f) => ({ ...f, address: e.target.value }))}
+              placeholder="Street, city, state"
               className="mt-1.5 w-full rounded-lg border border-border bg-panel-2 px-3.5 py-2.5 text-[14px] text-ink placeholder:text-muted-2 outline-none focus:border-green"
             />
 
@@ -221,6 +377,9 @@ export default function AuthModal() {
             <div className="relative mt-1.5">
               <input
                 type={showPw ? "text" : "password"}
+                autoComplete="new-password"
+                value={signupForm.password}
+                onChange={(e) => setSignupForm((f) => ({ ...f, password: e.target.value }))}
                 placeholder="Create a password"
                 className="w-full rounded-lg border border-border bg-panel-2 px-3.5 py-2.5 pr-10 text-[14px] text-ink placeholder:text-muted-2 outline-none focus:border-green"
               />
@@ -233,9 +392,53 @@ export default function AuthModal() {
               </button>
             </div>
 
-            <button className="mt-5 w-full rounded-lg holiday-gradient py-2.75 text-[14px] font-semibold text-white shadow-[0_0_16px_rgba(220,38,38,0.3)] hover:brightness-110">
-              Sign Up as {ROLES.find((r) => r.id === role)?.label}
+            <label className="mt-4 block text-[12.5px] font-medium text-muted">
+              Confirm Password
+            </label>
+            <div className="relative mt-1.5">
+              <input
+                type={showConfirmPw ? "text" : "password"}
+                autoComplete="new-password"
+                value={signupForm.confirmPassword}
+                onChange={(e) =>
+                  setSignupForm((f) => ({ ...f, confirmPassword: e.target.value }))
+                }
+                placeholder="Re-enter your password"
+                className={`w-full rounded-lg border bg-panel-2 px-3.5 py-2.5 pr-10 text-[14px] text-ink placeholder:text-muted-2 outline-none focus:border-green ${
+                  signupForm.confirmPassword && signupForm.confirmPassword !== signupForm.password
+                    ? "border-red-500/50"
+                    : "border-border"
+                }`}
+              />
+              <button
+                type="button"
+                onClick={() => setShowConfirmPw((v) => !v)}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-2 hover:text-ink"
+              >
+                <EyeIcon width={16} height={16} />
+              </button>
+            </div>
+            {signupForm.confirmPassword && signupForm.confirmPassword !== signupForm.password && (
+              <p className="mt-1.5 text-[11.5px] text-red-300">Passwords do not match.</p>
+            )}
+
+            <button
+              type="submit"
+              disabled={isSubmitting}
+              className="mt-5 w-full rounded-lg holiday-gradient py-2.75 text-[14px] font-semibold text-white shadow-[0_0_16px_rgba(220,38,38,0.3)] hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {isSubmitting
+                ? "Creating account…"
+                : `Sign Up as ${ROLES.find((r) => r.id === role)?.label}`}
             </button>
+
+            <div className="my-4 flex items-center gap-3 text-[11px] text-muted-2">
+              <span className="h-px flex-1 bg-border" />
+              or
+              <span className="h-px flex-1 bg-border" />
+            </div>
+
+            <GoogleButtonSlot buttonRef={buttonRef} isConfigured={isConfigured} />
 
             <p className="mt-4 text-center text-[11.5px] leading-relaxed text-muted-2">
               By signing up, you agree to our Terms of Service and Privacy Policy.
@@ -244,15 +447,41 @@ export default function AuthModal() {
             <p className="mt-3 text-center text-[12.5px] text-muted">
               Already have an account?{" "}
               <button
+                type="button"
                 onClick={() => setMode("login")}
                 className="font-semibold text-green hover:underline"
               >
                 Log in
               </button>
             </p>
-          </>
+          </form>
         )}
       </div>
     </div>
   );
+}
+
+function GoogleButtonSlot({
+  buttonRef,
+  isConfigured,
+}: {
+  buttonRef: React.RefObject<HTMLDivElement | null>;
+  isConfigured: boolean;
+}) {
+  if (!isConfigured) {
+    return (
+      <button
+        type="button"
+        disabled
+        title="Google sign-in isn't configured yet — set NEXT_PUBLIC_GOOGLE_CLIENT_ID"
+        className="flex w-full cursor-not-allowed items-center justify-center gap-2 rounded-lg border border-border bg-panel-2 py-2.5 text-[13.5px] font-medium text-muted-2"
+      >
+        Continue with Google
+      </button>
+    );
+  }
+
+  // Google's own rendered button is mounted into this div once the
+  // Identity Services script finishes loading.
+  return <div ref={buttonRef} className="flex w-full justify-center [&>div]:!w-full" />;
 }

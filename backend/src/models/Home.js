@@ -8,6 +8,7 @@ module.exports = (sequelize, DataTypes) => {
       Home.belongsTo(models.Event, { foreignKey: "eventId", as: "event" });
       Home.hasMany(models.TourStop, { foreignKey: "homeId", as: "tourStops" });
       Home.hasMany(models.Message, { foreignKey: "homeId", as: "messages", onDelete: "CASCADE" });
+      Home.hasOne(models.Nomination, { foreignKey: "homeId", as: "sourceNomination" });
     }
   }
 

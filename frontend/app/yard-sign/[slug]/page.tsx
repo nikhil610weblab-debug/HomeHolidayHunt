@@ -1,5 +1,5 @@
 import QRCode from "qrcode";
-import { prisma } from "@/lib/db";
+import { getHomeBySlugRequest, type ApiHome } from "@/lib/api";
 import { HouseIcon, StarIcon } from "@/lib/icons";
 
 export default async function YardSignPage({
@@ -8,7 +8,15 @@ export default async function YardSignPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const home = await prisma.home.findUnique({ where: { slug } });
+
+  let home: ApiHome | null = null;
+  try {
+    const res = await getHomeBySlugRequest(slug);
+    home = res.home;
+  } catch {
+    // Backend not running, or this slug doesn't exist — render the fallback below.
+    home = null;
+  }
 
   const targetUrl = `https://homeholidayhunt.example.com/h?home=${slug}`;
   const qrDataUrl = await QRCode.toDataURL(targetUrl, {
