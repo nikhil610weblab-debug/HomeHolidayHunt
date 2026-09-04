@@ -23,6 +23,8 @@ module.exports = (sequelize, DataTypes) => {
       oauthId: { type: DataTypes.STRING(255), allowNull: true, field: "oauth_id" },
       role: { type: DataTypes.ENUM("viewer", "homeowner", "admin"), allowNull: false, defaultValue: "viewer" },
       xp: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 0 },
+      resetTokenHash: { type: DataTypes.STRING(64), allowNull: true, field: "reset_token_hash" },
+      resetTokenExpiresAt: { type: DataTypes.DATE, allowNull: true, field: "reset_token_expires_at" },
     },
     {
       sequelize,

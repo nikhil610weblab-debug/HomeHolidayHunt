@@ -23,6 +23,7 @@ module.exports = (sequelize, DataTypes) => {
         defaultValue: "upcoming",
       },
       coverUrl: { type: DataTypes.STRING(500), field: "cover_url" },
+      theme: { type: DataTypes.STRING(30), allowNull: false, defaultValue: "christmas" },
     },
     {
       sequelize,

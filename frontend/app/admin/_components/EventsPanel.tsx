@@ -10,12 +10,12 @@ import {
   updateEventRequest,
 } from "@/lib/api";
 import { CalendarIcon, CheckIcon, PlusIcon, WarningIcon } from "@/lib/icons";
-
-const ICONS = ["tree", "pumpkin", "shamrock", "sparkles", "egg", "sun"];
+import { THEME_OPTIONS, THEME_PRESETS, ThemeKey } from "@/lib/eventThemes";
 
 function toDateInput(value: string) {
   return value ? value.slice(0, 10) : "";
 }
+const ICONS = ["tree", "pumpkin", "shamrock", "sparkles", "egg", "sun"];
 
 export default function EventsPanel({ token }: { token: string }) {
   const [events, setEvents] = useState<ApiEvent[]>([]);
@@ -114,15 +114,24 @@ export default function EventsPanel({ token }: { token: string }) {
                     <p className="flex items-center gap-2 text-[14px] font-semibold text-ink">
                       {ev.name}
                       <span
-                        className={`rounded-full px-2 py-0.5 text-[10.5px] font-medium capitalize ${
-                          ev.status === "active"
-                            ? "bg-green/15 text-green"
-                            : ev.status === "upcoming"
-                              ? "bg-panel-2 text-muted"
-                              : "bg-panel-2 text-muted-2"
-                        }`}
+                        className={`rounded-full px-2 py-0.5 text-[10.5px] font-medium capitalize ${ev.status === "active"
+                          ? "bg-green/15 text-green"
+                          : ev.status === "upcoming"
+                            ? "bg-panel-2 text-muted"
+                            : "bg-panel-2 text-muted-2"
+                          }`}
                       >
                         {ev.status}
+                      </span>
+                      <span
+                        className="flex items-center gap-1 rounded-full bg-panel-2 px-2 py-0.5 text-[10.5px] font-medium text-muted"
+                        title={`Theme: ${THEME_PRESETS[ev.theme as ThemeKey]?.label ?? ev.theme}`}
+                      >
+                        <span
+                          className="h-2 w-2 rounded-full"
+                          style={{ backgroundColor: THEME_PRESETS[ev.theme as ThemeKey]?.gradA ?? "#888" }}
+                        />
+                        {THEME_PRESETS[ev.theme as ThemeKey]?.label ?? ev.theme}
                       </span>
                     </p>
                     <p className="mt-0.5 text-[12px] text-muted-2">
@@ -171,6 +180,7 @@ function EventForm({
   const [name, setName] = useState(existing?.name ?? "");
   const [icon, setIcon] = useState(existing?.icon ?? "tree");
   const [startDate, setStartDate] = useState(toDateInput(existing?.startDate ?? ""));
+  const [theme, setTheme] = useState<ThemeKey>((existing?.theme as ThemeKey) ?? "christmas");
   const [endDate, setEndDate] = useState(toDateInput(existing?.endDate ?? ""));
   const [coverUrl, setCoverUrl] = useState(existing?.coverUrl ?? "");
   const [isSaving, setIsSaving] = useState(false);
@@ -188,6 +198,7 @@ function EventForm({
         await updateEventRequest(token, existing.id, {
           name: name.trim(),
           icon,
+          theme,
           startDate,
           endDate,
           coverUrl: coverUrl.trim() || undefined,
@@ -196,6 +207,7 @@ function EventForm({
         await createEventRequest(token, {
           name: name.trim(),
           icon,
+          theme,
           startDate,
           endDate,
           coverUrl: coverUrl.trim() || undefined,
@@ -229,11 +241,22 @@ function EventForm({
             </option>
           ))}
         </select>
+        <select
+          value={theme}
+          onChange={(e) => setTheme(e.target.value as ThemeKey)}
+          className="rounded-lg border border-border bg-panel px-3 py-2 text-[13px] text-ink outline-none focus:border-green"
+        >
+          {THEME_OPTIONS.map((t) => (
+            <option key={t} value={t}>
+              {THEME_PRESETS[t].label}
+            </option>
+          ))}
+        </select>
         <input
           value={coverUrl}
           onChange={(e) => setCoverUrl(e.target.value)}
           placeholder="Cover image URL (optional)"
-          className="rounded-lg border border-border bg-panel px-3 py-2 text-[13px] text-ink placeholder:text-muted-2 outline-none focus:border-green"
+          className="col-span-2 rounded-lg border border-border bg-panel px-3 py-2 text-[13px] text-ink placeholder:text-muted-2 outline-none focus:border-green"
         />
         <label className="flex flex-col gap-1 text-[11.5px] text-muted-2">
           Start date

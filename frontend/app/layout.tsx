@@ -3,7 +3,9 @@ import { Inter, Dancing_Script } from "next/font/google";
 import "./globals.css";
 import { AuthModalProvider } from "@/lib/AuthModalContext";
 import { AuthProvider } from "@/lib/AuthContext";
+import { EventThemeProvider } from "@/lib/EventThemeContext";
 import AuthModal from "./components/AuthModal";
+import SponsorBar from "./components/SponsorBar";
 
 const inter = Inter({
   variable: "--font-inter",
@@ -35,8 +37,11 @@ export default function RootLayout({
       >
         <AuthProvider>
           <AuthModalProvider>
-            {children}
-            <AuthModal />
+            <EventThemeProvider>
+              {children}
+              <AuthModal />
+              <SponsorBar />
+            </EventThemeProvider>
           </AuthModalProvider>
         </AuthProvider>
       </body>

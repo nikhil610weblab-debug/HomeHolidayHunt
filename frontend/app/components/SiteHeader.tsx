@@ -4,6 +4,7 @@ import Link from "next/link";
 import Logo from "./Logo";
 import { useAuthModal } from "@/lib/AuthModalContext";
 import { useAuth } from "@/lib/AuthContext";
+import { useActiveEvent } from "@/lib/EventThemeContext";
 
 const LINKS = [
   { label: "Near Me", href: "/h?tab=near-me" },
@@ -16,11 +17,20 @@ const LINKS = [
 export default function SiteHeader() {
   const { openLogin, openSignup } = useAuthModal();
   const { user, logout } = useAuth();
+  const { activeEvent } = useActiveEvent();
 
   return (
     <header className="relative z-40 border-b border-white/10 bg-[#020713]/70 backdrop-blur-xl">
       <div className="mx-auto flex max-w-[1440px] items-center justify-between px-5 py-4 sm:px-8">
-        <Logo />
+        <div className="flex items-center gap-3">
+          <Logo />
+          {activeEvent && (
+            <span className="hidden items-center gap-1.5 rounded-full holiday-gradient-soft px-3 py-1 text-[11.5px] font-semibold text-gold sm:flex">
+              {activeEvent.name}
+            </span>
+          )}
+        </div>
+        
         <nav className="hidden items-center gap-7 lg:flex">
           {LINKS.map((l) => <Link key={l.label} href={l.href} className="text-[13.5px] font-medium text-white/75 transition hover:text-white">{l.label}</Link>)}
         </nav>

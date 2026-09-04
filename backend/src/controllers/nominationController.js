@@ -1,4 +1,5 @@
 const { Nomination, Home, Event, User } = require("../models");
+const { sendEmail } = require("../utils/notify");
 
 function makeSlug(address, city) {
   return (
@@ -67,7 +68,9 @@ async function reviewNomination(req, res, next) {
       return res.status(400).json({ success: false, error: "status must be 'approved' or 'rejected'" });
     }
 
-    const nomination = await Nomination.findByPk(req.params.id);
+    const nomination = await Nomination.findByPk(req.params.id, {
+      include: [{ model: User, as: "nominator", attributes: ["id", "name", "email"] }],
+    });
     if (!nomination) {
       return res.status(404).json({ success: false, error: "Nomination not found" });
     }
@@ -77,6 +80,15 @@ async function reviewNomination(req, res, next) {
 
     if (status === "rejected") {
       await nomination.update({ status: "rejected", reviewerId: req.user.id, reviewedAt: new Date() });
+
+      if (nomination.nominator?.email) {
+        sendEmail({
+          to: nomination.nominator.email,
+          subject: "Update on your Home Holiday Hunt nomination",
+          text: `Hi ${nomination.nominator.name}, thanks for nominating ${nomination.address}. After review, we won't be adding it to the tour this time. Thanks for helping us find great displays!`,
+        }).catch(() => { });
+      }
+
       return res.json({ success: true, nomination });
     }
 
@@ -114,6 +126,14 @@ async function reviewNomination(req, res, next) {
       reviewedAt: new Date(),
       homeId: home.id,
     });
+
+    if (nomination.nominator?.email) {
+      sendEmail({
+        to: nomination.nominator.email,
+        subject: "Your Home Holiday Hunt nomination was approved!",
+        text: `Hi ${nomination.nominator.name}, great news — ${nomination.address} was approved and is now live on the map! Thanks for the nomination.`,
+      }).catch(() => { });
+    }
 
     res.json({ success: true, nomination, home });
   } catch (error) {

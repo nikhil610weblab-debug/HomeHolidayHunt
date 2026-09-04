@@ -7,6 +7,11 @@ import { ShieldIcon } from "@/lib/icons";
 import AdminNav, { type AdminTab } from "./_components/AdminNav";
 import EventsPanel from "./_components/EventsPanel";
 import NominationsPanel from "./_components/NominationsPanel";
+import UsersPanel from "./_components/UsersPanel";
+import SponsorsPanel from "./_components/SponsorsPanel";
+import YardSignPanel from "./_components/YardSignPanel";
+import FulfillmentPanel from "./_components/FulfillmentPanel";
+import AnalyticsPanel from "./_components/AnalyticsPanel";
 
 export default function AdminPage() {
   const { user, token, isLoading, logout } = useAuth();
@@ -87,6 +92,11 @@ export default function AdminPage() {
         <div className="mt-6">
           {tab === "nominations" && <NominationsPanel token={token} />}
           {tab === "events" && <EventsPanel token={token} />}
+          {tab === "users" && <UsersPanel token={token} />}
+          {tab === "sponsors" && <SponsorsPanel token={token} />}
+          {tab === "yard-signs" && <YardSignPanel token={token} />}
+          {tab === "fulfillment" && <FulfillmentPanel token={token} />}
+          {tab === "analytics" && <AnalyticsPanel token={token} />}
         </div>
       </div>
     </main>

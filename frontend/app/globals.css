@@ -33,10 +33,10 @@ body {
 .font-script { font-family: var(--font-script); }
 
 .holiday-gradient {
-  background-image: linear-gradient(90deg, #c91d19 0%, #a75d24 48%, #08752e 100%);
+  background-image: linear-gradient(90deg, var(--theme-grad-a, #c91d19) 0%, var(--theme-grad-b, #a75d24) 48%, var(--theme-grad-c, #08752e) 100%);
 }
 .holiday-gradient-soft {
-  background-image: linear-gradient(135deg, rgba(220,38,38,.16), rgba(124,58,237,.13), rgba(22,163,74,.16));
+  background-image: linear-gradient(135deg, var(--theme-soft-a, rgba(220,38,38,.16)), var(--theme-soft-b, rgba(124,58,237,.13)), var(--theme-soft-c, rgba(22,163,74,.16)));
 }
 .card-glass {
   background: linear-gradient(145deg, rgba(12,20,39,.86), rgba(5,11,24,.82));

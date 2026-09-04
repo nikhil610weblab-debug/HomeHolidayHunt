@@ -3,6 +3,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { TOUR_STOPS } from "@/lib/mockData";
 import HuntMap from "./HuntMap";
+import EventSelector from "./EventSelector";
+import { useActiveEvent } from "@/lib/EventThemeContext";
+import { fetchDrivingRoute, fetchOptimizedOrder } from "@/lib/routing";
 import {
   ShareIcon,
   PrintIcon,
@@ -17,6 +20,7 @@ import {
   MailIcon,
   LinkIcon,
   CheckIcon,
+  WarningIcon,
 } from "@/lib/icons";
 
 type Stop = {
@@ -29,7 +33,11 @@ type Stop = {
   lng: number;
 };
 
-const STORAGE_KEY = "hhh_my_tour";
+const STORAGE_KEY_DEFAULT = "hhh_my_tour";
+
+function storageKeyFor(eventId?: string | null) {
+  return eventId ? `hhh_my_tour_${eventId}` : STORAGE_KEY_DEFAULT;
+}
 
 function haversineMiles(a: { lat: number; lng: number }, b: { lat: number; lng: number }) {
   const R = 3958.8; // miles
@@ -43,10 +51,10 @@ function haversineMiles(a: { lat: number; lng: number }, b: { lat: number; lng: 
   return R * 2 * Math.asin(Math.min(1, Math.sqrt(h)));
 }
 
-function loadStops(): Stop[] {
+function loadStops(key: string): Stop[] {
   if (typeof window === "undefined") return TOUR_STOPS as Stop[];
   try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
+    const raw = window.localStorage.getItem(key);
     if (!raw) return TOUR_STOPS as Stop[];
     const parsed = JSON.parse(raw);
     if (Array.isArray(parsed) && parsed.length) return parsed;
@@ -57,7 +65,9 @@ function loadStops(): Stop[] {
 }
 
 export default function MyTourView() {
-  const [stops, setStops] = useState<Stop[]>(() => loadStops());
+  const { activeEvent } = useActiveEvent();
+  const storageKey = storageKeyFor(activeEvent?.id);
+  const [stops, setStops] = useState<Stop[]>(() => loadStops(storageKeyFor(undefined)));
   const [isAdding, setIsAdding] = useState(false);
   const [newAddress, setNewAddress] = useState("");
   const [isGeocoding, setIsGeocoding] = useState(false);
@@ -67,12 +77,26 @@ export default function MyTourView() {
   const shareRef = useRef<HTMLDivElement>(null);
   const [hydrated, setHydrated] = useState(false);
 
+  // Real driving route (OSRM), replacing the old straight-line polyline.
+  const [routeGeometry, setRouteGeometry] = useState<[number, number][]>([]);
+  const [routeSource, setRouteSource] = useState<"osrm" | "haversine-fallback" | null>(null);
+  const [isRouting, setIsRouting] = useState(false);
+  const [isOptimizing, setIsOptimizing] = useState(false);
+
   useEffect(() => setHydrated(true), []);
+
+  // Re-load the stops list whenever the visitor switches events, so each
+  // event keeps its own separate tour.
+  useEffect(() => {
+    if (!hydrated) return;
+    setStops(loadStops(storageKey));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [storageKey, hydrated]);
 
   useEffect(() => {
     if (!hydrated) return;
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(stops));
-  }, [stops, hydrated]);
+    window.localStorage.setItem(storageKey, JSON.stringify(stops));
+  }, [stops, hydrated, storageKey]);
 
   useEffect(() => {
     function onClickOutside(e: MouseEvent) {
@@ -83,6 +107,58 @@ export default function MyTourView() {
     document.addEventListener("mousedown", onClickOutside);
     return () => document.removeEventListener("mousedown", onClickOutside);
   }, []);
+
+  // Only re-fetch the route when a stop's position/order/identity actually
+  // changes — not when miles/min get overwritten below by this same effect
+  // (that would otherwise trigger an infinite fetch loop).
+  const routeKey = useMemo(
+    () => stops.map((s) => `${s.id}:${s.lat.toFixed(5)}:${s.lng.toFixed(5)}`).join("|"),
+    [stops]
+  );
+
+  useEffect(() => {
+    if (!hydrated) return;
+    if (stops.length < 2) {
+      setRouteGeometry([]);
+      setRouteSource(null);
+      return;
+    }
+
+    let cancelled = false;
+    setIsRouting(true);
+
+    fetchDrivingRoute(stops.map((s) => ({ lat: s.lat, lng: s.lng })))
+      .then((result) => {
+        if (cancelled) return;
+        setRouteGeometry(result.coordinates);
+        setRouteSource(result.source);
+        // Replace each stop's estimated distance/time with the real
+        // per-leg driving numbers so the itinerary list matches the map.
+        setStops((prev) =>
+          prev.map((s, i) => {
+            if (i === 0) return s.miles === 0 && s.min === 0 ? s : { ...s, miles: 0, min: 0 };
+            const leg = result.legs[i - 1];
+            if (!leg) return s;
+            if (s.miles === leg.distanceMiles && s.min === leg.durationMin) return s;
+            return { ...s, miles: leg.distanceMiles, min: leg.durationMin };
+          })
+        );
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setRouteGeometry([]);
+          setRouteSource(null);
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setIsRouting(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hydrated, routeKey]);
 
   const totalMiles = useMemo(() => stops.reduce((s, t) => s + t.miles, 0), [stops]);
   const totalMin = useMemo(() => stops.reduce((s, t) => s + t.min, 0), [stops]);
@@ -105,9 +181,11 @@ export default function MyTourView() {
         return;
       }
 
+      // Quick straight-line estimate for instant feedback — the real
+      // OSRM-based driving distance replaces this a moment later.
       const last = stops[stops.length - 1];
-      const miles = last ? haversineMiles(last, { lat: data.lat, lng: data.lng }) : 0.5;
-      const min = Math.max(3, Math.round(miles * 3));
+      const miles = last ? haversineMiles(last, { lat: data.lat, lng: data.lng }) : 0;
+      const min = last ? Math.max(3, Math.round(miles * 3)) : 0;
 
       const stop: Stop = {
         id: `t-${Date.now()}`,
@@ -133,6 +211,26 @@ export default function MyTourView() {
     setStops((prev) =>
       prev.filter((s) => s.id !== id).map((s, i) => ({ ...s, order: i + 1 }))
     );
+  }
+
+  async function handleOptimize() {
+    if (stops.length < 3 || isOptimizing) return;
+    setIsOptimizing(true);
+    setAddError(null);
+    try {
+      const result = await fetchOptimizedOrder(
+        stops.map((s) => ({ lat: s.lat, lng: s.lng })),
+        0 // keep the first stop as the tour's starting point
+      );
+      setStops((prev) => {
+        const reordered = result.order.map((idx) => prev[idx]);
+        return reordered.map((s, i) => ({ ...s, order: i + 1 }));
+      });
+    } catch {
+      setAddError("Couldn't optimize the route right now. Please try again.");
+    } finally {
+      setIsOptimizing(false);
+    }
   }
 
   const shareUrl = typeof window !== "undefined" ? window.location.href : "";
@@ -210,10 +308,13 @@ export default function MyTourView() {
         <div>
           <h1 className="text-[28px] font-bold text-ink">Your Holiday Tour</h1>
           <p className="mt-1 text-[14px] text-muted">
-            Plan your perfect route and enjoy the magic!
+            {activeEvent
+              ? `Planning your route for ${activeEvent.name}.`
+              : "Plan your perfect route and enjoy the magic!"}
           </p>
         </div>
-        <div className="flex items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <EventSelector className="w-full max-w-[260px] sm:w-auto" />
           <div className="relative" ref={shareRef}>
             <button
               onClick={() => setShareOpen((v) => !v)}
@@ -374,17 +475,42 @@ export default function MyTourView() {
         <div className="card-glass flex flex-col rounded-xl p-5">
           <div className="flex items-center justify-between">
             <h2 className="text-[15px] font-semibold text-ink">Tour Map</h2>
-            <button className="flex items-center gap-1.5 rounded-lg bg-panel-2 px-3 py-1.5 text-[12px] font-medium text-ink hover:bg-panel">
+            <button
+              onClick={handleOptimize}
+              disabled={stops.length < 3 || isOptimizing}
+              title={stops.length < 3 ? "Add at least 3 stops to optimize" : undefined}
+              className="flex items-center gap-1.5 rounded-lg bg-panel-2 px-3 py-1.5 text-[12px] font-medium text-ink hover:bg-panel disabled:cursor-not-allowed disabled:opacity-50"
+            >
               <RouteIcon width={14} height={14} />
-              Optimize Route
+              {isOptimizing ? "Optimizing…" : "Optimize Route"}
             </button>
           </div>
+
+          {stops.length >= 2 && (
+            <p className="mt-2 flex items-center gap-1.5 text-[11.5px]">
+              {isRouting ? (
+                <span className="text-muted-2">Calculating driving route…</span>
+              ) : routeSource === "osrm" ? (
+                <span className="flex items-center gap-1 text-green">
+                  <CheckIcon width={12} height={12} /> Real driving route (OSRM)
+                </span>
+              ) : routeSource === "haversine-fallback" ? (
+                <span className="flex items-center gap-1 text-amber-300/90">
+                  <WarningIcon width={12} height={12} /> Estimated route — OSRM unavailable, showing straight-line distances
+                </span>
+              ) : null}
+            </p>
+          )}
 
           <div className="relative mt-4 flex-1">
             <HuntMap
               center={stops.length ? [stops[0].lat, stops[0].lng] : [33.84, -84.3]}
               zoom={11}
-              route={stops.map((s) => [s.lat, s.lng] as [number, number])}
+              route={
+                routeGeometry.length
+                  ? routeGeometry
+                  : stops.map((s) => [s.lat, s.lng] as [number, number])
+              }
               pins={stops.map((s) => ({
                 id: s.id,
                 lat: s.lat,
@@ -415,7 +541,7 @@ export default function MyTourView() {
           </div>
         </div>
       </div>
-    </div>
+    </div >
   );
 }
 

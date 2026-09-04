@@ -1,5 +1,8 @@
 const { Event } = require("../models");
 
+// Keep in sync with frontend/lib/eventThemes.ts THEME_OPTIONS.
+const THEMES = ["christmas", "halloween", "thanksgiving", "easter", "generic"];
+
 function makeSlug(name) {
   return name
     .toLowerCase()
@@ -16,10 +19,22 @@ async function listEvents(req, res, next) {
   }
 }
 
+// Public: GET /api/events/active
+// Returns the single currently-active event (or null), so the site can pick
+// up its theme without having to fetch and filter the entire events list.
+async function getActiveEvent(req, res, next) {
+  try {
+    const event = await Event.findOne({ where: { status: "active" } });
+    res.json({ success: true, event: event || null });
+  } catch (error) {
+    next(error);
+  }
+}
+
 // Admin-only: POST /api/events
 async function createEvent(req, res, next) {
   try {
-    const { name, icon, startDate, endDate, status, coverUrl } = req.body || {};
+    const { name, icon, startDate, endDate, status, coverUrl, theme } = req.body || {};
 
     if (!name || !startDate || !endDate) {
       return res.status(400).json({ success: false, error: "name, startDate and endDate are required" });
@@ -33,6 +48,7 @@ async function createEvent(req, res, next) {
       endDate,
       status: status && ["active", "upcoming", "ended"].includes(status) ? status : "upcoming",
       coverUrl: coverUrl || null,
+      theme: theme && THEMES.includes(theme) ? theme : "christmas",
     });
 
     res.status(201).json({ success: true, event });
@@ -47,7 +63,12 @@ async function updateEvent(req, res, next) {
     const event = await Event.findByPk(req.params.id);
     if (!event) return res.status(404).json({ success: false, error: "Event not found" });
 
-    const { name, icon, startDate, endDate, status, coverUrl } = req.body || {};
+    const { name, icon, startDate, endDate, status, coverUrl, theme } = req.body || {};
+
+    if (theme !== undefined && !THEMES.includes(theme)) {
+      return res.status(400).json({ success: false, error: `theme must be one of: ${THEMES.join(", ")}` });
+    }
+
     await event.update({
       ...(name !== undefined ? { name } : {}),
       ...(icon !== undefined ? { icon } : {}),
@@ -55,6 +76,7 @@ async function updateEvent(req, res, next) {
       ...(endDate !== undefined ? { endDate } : {}),
       ...(status !== undefined && ["active", "upcoming", "ended"].includes(status) ? { status } : {}),
       ...(coverUrl !== undefined ? { coverUrl } : {}),
+      ...(theme !== undefined ? { theme } : {}),
     });
 
     res.json({ success: true, event });
@@ -84,4 +106,4 @@ async function activateEvent(req, res, next) {
   }
 }
 
-module.exports = { listEvents, createEvent, updateEvent, activateEvent };
+module.exports = { listEvents, getActiveEvent, createEvent, updateEvent, activateEvent };

@@ -13,11 +13,10 @@ import {
   ApiUser,
   googleAuthRequest,
   loginRequest,
+  logoutRequest,
   meRequest,
   registerRequest,
 } from "./api";
-
-const STORAGE_KEY = "hhh_auth_token";
 
 type RegisterInput = {
   name: string;
@@ -31,6 +30,10 @@ type RegisterInput = {
 
 type AuthContextValue = {
   user: ApiUser | null;
+  // Despite the name (kept so every existing `token={token}` / `createXRequest(token, ...)`
+  // call site across the app keeps compiling unchanged), this now holds the
+  // CSRF token, not a credential. The actual session lives in an httpOnly
+  // cookie the browser manages — this value is safe to keep in JS memory.
   token: string | null;
   isLoading: boolean;
   login: (email: string, password: string) => Promise<void>;
@@ -46,34 +49,31 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [token, setToken] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
-  // Restore session on first load
+  // Restore session on first load. No stored secret to read — the browser
+  // already sent the httpOnly cookie automatically. We just ask the server
+  // "who am I" and get the CSRF token back for future mutating requests.
   useEffect(() => {
-    const stored = typeof window !== "undefined" ? localStorage.getItem(STORAGE_KEY) : null;
-    if (!stored) {
-      setIsLoading(false);
-      return;
-    }
-    meRequest(stored)
+    meRequest()
       .then((res) => {
-        setToken(stored);
         setUser(res.user);
+        setToken(res.csrfToken);
       })
       .catch(() => {
-        localStorage.removeItem(STORAGE_KEY);
+        setUser(null);
+        setToken(null);
       })
       .finally(() => setIsLoading(false));
   }, []);
 
-  const applySession = useCallback((nextToken: string, nextUser: ApiUser) => {
-    localStorage.setItem(STORAGE_KEY, nextToken);
-    setToken(nextToken);
+  const applySession = useCallback((csrfToken: string, nextUser: ApiUser) => {
+    setToken(csrfToken);
     setUser(nextUser);
   }, []);
 
   const login = useCallback(
     async (email: string, password: string) => {
       const res = await loginRequest({ email, password });
-      applySession(res.token, res.user);
+      applySession(res.csrfToken, res.user);
     },
     [applySession]
   );
@@ -81,7 +81,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const register = useCallback(
     async (input: RegisterInput) => {
       const res = await registerRequest(input);
-      applySession(res.token, res.user);
+      applySession(res.csrfToken, res.user);
     },
     [applySession]
   );
@@ -89,16 +89,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const loginWithGoogle = useCallback(
     async (credential: string, role?: "viewer" | "homeowner") => {
       const res = await googleAuthRequest({ credential, role });
-      applySession(res.token, res.user);
+      applySession(res.csrfToken, res.user);
     },
     [applySession]
   );
 
   const logout = useCallback(() => {
-    localStorage.removeItem(STORAGE_KEY);
+    if (token) {
+      logoutRequest(token).catch(() => {});
+    }
     setToken(null);
     setUser(null);
-  }, []);
+  }, [token]);
 
   const value = useMemo(
     () => ({ user, token, isLoading, login, register, loginWithGoogle, logout }),

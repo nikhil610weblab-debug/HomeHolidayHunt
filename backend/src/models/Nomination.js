@@ -7,6 +7,7 @@ module.exports = (sequelize, DataTypes) => {
       Nomination.belongsTo(models.User, { foreignKey: "nominatorId", as: "nominator" });
       Nomination.belongsTo(models.User, { foreignKey: "reviewerId", as: "reviewer" });
       Nomination.belongsTo(models.Home, { foreignKey: "homeId", as: "home" });
+      Nomination.hasMany(models.Fulfillment, { foreignKey: "nominationId", as: "fulfillments" });
     }
   }
 

@@ -1,12 +1,5 @@
 const router = require("express").Router();
-const { Sponsor, Alert } = require("../models");
-
-router.get("/sponsors", async (req, res, next) => {
-  try {
-    const sponsors = await Sponsor.findAll({ order: [["tier", "ASC"], ["name", "ASC"]] });
-    res.json({ success: true, sponsors });
-  } catch (error) { next(error); }
-});
+const { Alert } = require("../models");
 
 router.get("/alerts", async (req, res, next) => {
   try {

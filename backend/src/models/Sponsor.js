@@ -2,9 +2,9 @@
 const { Model } = require("sequelize");
 
 module.exports = (sequelize, DataTypes) => {
-  class Sponsor extends Model {
-    static associate() {
-      // No associations.
+    class Sponsor extends Model {
+    static associate(models) {
+      Sponsor.hasMany(models.SponsorImpression, { foreignKey: "sponsorId", as: "impressions" });
     }
   }
 
@@ -15,6 +15,9 @@ module.exports = (sequelize, DataTypes) => {
       logoUrl: { type: DataTypes.STRING(500), field: "logo_url" },
       url: { type: DataTypes.STRING(500) },
       tier: { type: DataTypes.ENUM("local", "gold", "platinum"), allowNull: false, defaultValue: "local" },
+      // Nullable — null means "general/national sponsor", shown everywhere
+      // as a fallback when no sponsor matches the visitor's detected city.
+      city: { type: DataTypes.STRING(120) },
     },
     {
       sequelize,

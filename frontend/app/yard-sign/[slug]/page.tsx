@@ -17,8 +17,8 @@ export default async function YardSignPage({
     // Backend not running, or this slug doesn't exist — render the fallback below.
     home = null;
   }
-
-  const targetUrl = `https://homeholidayhunt.example.com/h?home=${slug}`;
+  const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000").replace(/\/$/, "");
+  const targetUrl = `${siteUrl}/h?home=${slug}`;
   const qrDataUrl = await QRCode.toDataURL(targetUrl, {
     margin: 1,
     color: { dark: "#0c1424", light: "#ffffff" },
@@ -52,7 +52,7 @@ export default async function YardSignPage({
         </p>
 
         <p className="mt-6 text-[11px] uppercase tracking-wide text-muted-2 print:text-black">
-          homeholidayhunt.example.com
+          {siteUrl.replace(/^https?:\/\//, "")}
         </p>
       </div>
     </main>

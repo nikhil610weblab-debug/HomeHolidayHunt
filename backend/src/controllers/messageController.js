@@ -1,4 +1,5 @@
-const { Message, Home } = require("../models");
+const { Message, Home, User } = require("../models");
+const { sendEmail, sendSms } = require("../utils/notify")
 
 async function listMessages(req, res, next) {
   try {
@@ -44,6 +45,27 @@ async function createMessage(req, res, next) {
       const count = all.length;
       const avg = count ? all.reduce((sum, m) => sum + m.rating, 0) / count : 0;
       await home.update({ ratingAvg: avg, ratingCount: count });
+    }
+
+    // Let the homeowner know someone stopped by — supplementary, so
+    // failures here never block the guest's message from saving.
+    if (home.ownerId) {
+      const owner = await User.findByPk(home.ownerId);
+      if (owner) {
+        const preview = body.length > 140 ? `${body.slice(0, 140)}...` : body;
+        const ratingLine = typeof rating === "number" ? ` They also left a ${rating}-star rating.` : "";
+
+        sendEmail({
+          to: owner.email,
+          subject: `New message on your listing: ${home.title || home.address}`,
+          text: `${message.authorName} wrote:\n\n"${preview}"${ratingLine}\n\nView it on your dashboard.`,
+        }).catch(() => { });
+
+        sendSms(
+          owner.phone,
+          `HHH: New message on ${home.title || home.address} from ${message.authorName}.${ratingLine}`
+        ).catch(() => { });
+      }
     }
 
     res.status(201).json({ success: true, message });

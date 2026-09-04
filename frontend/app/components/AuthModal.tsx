@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import {
   CloseIcon,
@@ -161,7 +162,7 @@ export default function AuthModal() {
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="relative my-8 w-full max-w-md rounded-2xl card-glass p-6 shadow-[0_30px_100px_rgba(0,0,0,0.55)]"
+        className="relative top-[133px] my-8 w-full max-w-md rounded-2xl card-glass p-6 shadow-[0_30px_100px_rgba(0,0,0,0.55)]"
       >
         <button
           onClick={close}
@@ -178,17 +179,15 @@ export default function AuthModal() {
         <div className="mt-4 flex gap-1 rounded-lg border border-border bg-panel-2 p-1">
           <button
             onClick={() => setMode("login")}
-            className={`flex-1 rounded-md py-2 text-[13px] font-semibold transition ${
-              mode === "login" ? "holiday-gradient text-white" : "text-muted hover:text-ink"
-            }`}
+            className={`flex-1 rounded-md py-2 text-[13px] font-semibold transition ${mode === "login" ? "holiday-gradient text-white" : "text-muted hover:text-ink"
+              }`}
           >
             Log In
           </button>
           <button
             onClick={() => setMode("signup")}
-            className={`flex-1 rounded-md py-2 text-[13px] font-semibold transition ${
-              mode === "signup" ? "holiday-gradient text-white" : "text-muted hover:text-ink"
-            }`}
+            className={`flex-1 rounded-md py-2 text-[13px] font-semibold transition ${mode === "signup" ? "holiday-gradient text-white" : "text-muted hover:text-ink"
+              }`}
           >
             Sign Up
           </button>
@@ -246,9 +245,9 @@ export default function AuthModal() {
                 <input type="checkbox" className="h-3.5 w-3.5 accent-green" />
                 Remember me
               </label>
-              <a href="#" className="font-medium text-green hover:underline">
+              <Link href="/forgot-password" onClick={close} className="font-medium text-green hover:underline">
                 Forgot Password?
-              </a>
+              </Link>
             </div>
 
             <button
@@ -294,16 +293,14 @@ export default function AuthModal() {
                     key={r.id}
                     type="button"
                     onClick={() => setRole(r.id)}
-                    className={`flex items-center gap-3 rounded-lg border p-3 text-left transition ${
-                      isActive
+                    className={`flex items-center gap-3 rounded-lg border p-3 text-left transition ${isActive
                         ? "border-green bg-green/10"
                         : "border-border bg-panel-2 hover:border-white/20"
-                    }`}
+                      }`}
                   >
                     <span
-                      className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${
-                        isActive ? "holiday-gradient text-white" : "holiday-gradient-soft text-gold"
-                      }`}
+                      className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${isActive ? "holiday-gradient text-white" : "holiday-gradient-soft text-gold"
+                        }`}
                     >
                       <Icon width={17} height={17} />
                     </span>
@@ -314,9 +311,8 @@ export default function AuthModal() {
                       <span className="block text-[12px] text-muted">{r.desc}</span>
                     </span>
                     <span
-                      className={`h-4 w-4 shrink-0 rounded-full border-2 ${
-                        isActive ? "border-green bg-green" : "border-border"
-                      }`}
+                      className={`h-4 w-4 shrink-0 rounded-full border-2 ${isActive ? "border-green bg-green" : "border-border"
+                        }`}
                     />
                   </button>
                 );
@@ -404,11 +400,10 @@ export default function AuthModal() {
                   setSignupForm((f) => ({ ...f, confirmPassword: e.target.value }))
                 }
                 placeholder="Re-enter your password"
-                className={`w-full rounded-lg border bg-panel-2 px-3.5 py-2.5 pr-10 text-[14px] text-ink placeholder:text-muted-2 outline-none focus:border-green ${
-                  signupForm.confirmPassword && signupForm.confirmPassword !== signupForm.password
+                className={`w-full rounded-lg border bg-panel-2 px-3.5 py-2.5 pr-10 text-[14px] text-ink placeholder:text-muted-2 outline-none focus:border-green ${signupForm.confirmPassword && signupForm.confirmPassword !== signupForm.password
                     ? "border-red-500/50"
                     : "border-border"
-                }`}
+                  }`}
               />
               <button
                 type="button"

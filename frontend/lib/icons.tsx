@@ -239,6 +239,12 @@ export const FacebookIcon = (p: IconProps) => (
     />
   </svg>
 );
+export const ClockIcon = (p: IconProps) => (
+  <svg {...base(p)}>
+    <circle cx="12" cy="12" r="9" />
+    <path d="M12 7v5l3.5 2" />
+  </svg>
+);
 
 export const WhatsAppIcon = (p: IconProps) => (
   <svg viewBox="0 0 24 24" width={18} height={18} {...p}>

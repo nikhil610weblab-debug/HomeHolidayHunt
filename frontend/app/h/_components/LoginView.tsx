@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { EyeIcon, HouseIcon, HeartIcon, WarningIcon } from "@/lib/icons";
 import { useAuthModal } from "@/lib/AuthModalContext";
 import { useAuth, ApiError } from "@/lib/AuthContext";
@@ -47,6 +48,8 @@ export default function LoginView() {
   }
 
   if (user) {
+    const isHomeowner = user.role === "homeowner" || user.role === "admin";
+
     return (
       <div className="mx-auto max-w-[1400px] px-6 py-10">
         <div className="mx-auto max-w-sm rounded-2xl card-glass p-6 text-center">
@@ -57,9 +60,20 @@ export default function LoginView() {
           <p className="mt-1 text-[13px] text-muted">
             You&apos;re logged in as {user.email} ({user.role}).
           </p>
+
+          {isHomeowner && (
+            <Link
+              href="/homeowner"
+              className="mt-5 block w-full rounded-lg holiday-gradient px-4 py-2.5 text-[13.5px] font-semibold text-white hover:brightness-110"
+            >
+              Go to your Homeowner Dashboard
+            </Link>
+          )}
+
           <button
             onClick={logout}
-            className="mt-5 w-full rounded-lg border border-border px-4 py-2.5 text-[13.5px] font-medium text-ink hover:bg-panel"
+            className={`w-full rounded-lg border border-border px-4 py-2.5 text-[13.5px] font-medium text-ink hover:bg-panel ${isHomeowner ? "mt-2.5" : "mt-5"
+              }`}
           >
             Log Out
           </button>
@@ -163,9 +177,9 @@ export default function LoginView() {
                 <input type="checkbox" className="h-3.5 w-3.5 accent-green" />
                 Remember me
               </label>
-              <a href="#" className="font-medium text-green hover:underline">
+              <Link href="/forgot-password" className="font-medium text-green hover:underline">
                 Forgot Password?
-              </a>
+              </Link>
             </div>
 
             <button

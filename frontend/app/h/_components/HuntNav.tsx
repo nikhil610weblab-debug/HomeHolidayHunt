@@ -1,7 +1,9 @@
 "use client";
 
+import Link from "next/link";
 import Logo from "@/app/components/Logo";
-import { MapIcon, UsersIcon, CrownIcon, UserIcon } from "@/lib/icons";
+import { useAuth } from "@/lib/AuthContext";
+import { MapIcon, UsersIcon, CrownIcon, UserIcon, HouseIcon } from "@/lib/icons";
 import type { HuntTab } from "../page";
 
 const TABS: { id: HuntTab; label: string; icon: typeof MapIcon; badge?: string }[] = [
@@ -12,17 +14,30 @@ const TABS: { id: HuntTab; label: string; icon: typeof MapIcon; badge?: string }
 ];
 
 export default function HuntNav({
-  active,
-  onChange,
+  active, 
+  onChange, 
 }: {
   active: HuntTab;
   onChange: (t: HuntTab) => void;
 }) {
+  const { user } = useAuth();
+  const isHomeowner = user?.role === "homeowner" || user?.role === "admin";
+
   return (
     <header className="sticky top-0 z-30 border-b border-border bg-[#020713]/80 backdrop-blur">
       <div className="mx-auto flex max-w-[1400px] items-center justify-between px-6 py-3.5">
         <Logo />
         <nav className="flex items-center gap-1.5">
+          {isHomeowner && (
+            <Link
+              href="/homeowner"
+              className="flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-[13px] font-medium text-muted hover:text-ink"
+            >
+              <HouseIcon width={16} height={16} />
+              My Dashboard
+            </Link>
+          )}
+
           {TABS.map((tab) => {
             const isActive = tab.id === active;
             const Icon = tab.icon;
@@ -30,11 +45,10 @@ export default function HuntNav({
               <button
                 key={tab.id}
                 onClick={() => onChange(tab.id)}
-                className={`relative flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-[13px] font-medium transition ${
-                  isActive
-                    ? "holiday-gradient text-white shadow-[0_0_16px_rgba(220,38,38,0.3)]"
-                    : "text-muted hover:text-ink"
-                }`}
+                className={`relative flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-[13px] font-medium transition ${isActive
+                  ? "holiday-gradient text-white shadow-[0_0_16px_rgba(220,38,38,0.3)]"
+                  : "text-muted hover:text-ink"
+                  }`}
               >
                 <Icon width={16} height={16} />
                 {tab.label}

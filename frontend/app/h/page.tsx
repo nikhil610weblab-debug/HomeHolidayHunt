@@ -7,6 +7,7 @@ import NearMeView from "./_components/NearMeView";
 import MyTourView from "./_components/MyTourView";
 import NominateView from "./_components/NominateView";
 import LoginView from "./_components/LoginView";
+import { trackScanRequest } from "@/lib/api";
 
 export type HuntTab = "near-me" | "my-tour" | "nominate" | "login";
 
@@ -21,6 +22,12 @@ function HuntAppContent() {
     if (requested && VALID_TABS.includes(requested as HuntTab)) {
       setTab(requested as HuntTab);
     }
+  }, [searchParams]);
+
+  useEffect(() => {
+    const homeSlug = searchParams.get("home");
+    if (!homeSlug) return;
+    trackScanRequest({ slug: homeSlug, source: "qr" }).catch(() => { });
   }, [searchParams]);
 
   return (

@@ -2,13 +2,16 @@
 
 import { useEffect, useMemo, useState } from "react";
 import HuntMap from "./HuntMap";
+import EventSelector from "./EventSelector";
 import { listHomesRequest, type ApiHome } from "@/lib/api";
+import { useActiveEvent } from "@/lib/EventThemeContext";
 import { SearchIcon, LocateIcon } from "@/lib/icons";
 import type { LatLngExpression } from "leaflet";
 
 const DEFAULT_CENTER: LatLngExpression = [33.88, -84.34];
 
 export default function NearMeView() {
+  const { activeEvent } = useActiveEvent();
   const [homes, setHomes] = useState<ApiHome[]>([]);
   const [isLoadingHomes, setIsLoadingHomes] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -22,9 +25,10 @@ export default function NearMeView() {
 
   useEffect(() => {
     let cancelled = false;
+    setIsLoadingHomes(true);
     (async () => {
       try {
-        const res = await listHomesRequest();
+        const res = await listHomesRequest(undefined, activeEvent?.id);
         if (!cancelled) setHomes(res.homes);
       } catch {
         if (!cancelled) setLoadError("Couldn't load homes from the server. Is the backend running?");
@@ -35,7 +39,7 @@ export default function NearMeView() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [activeEvent?.id]);
 
   const homeCount = homes.length;
   const highlyRatedCount = homes.filter((h) => h.ratingAvg >= 4).length;
@@ -122,10 +126,17 @@ export default function NearMeView() {
 
   return (
     <div className="mx-auto max-w-[1400px] px-6 py-8">
-      <h1 className="text-[28px] font-bold text-ink">Explore Homes Near You</h1>
-      <p className="mt-1 text-[14px] text-muted">
-        Find beautifully decorated holiday homes in your area.
-      </p>
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <h1 className="text-[28px] font-bold text-ink">Explore Homes Near You</h1>
+          <p className="mt-1 text-[14px] text-muted">
+            {activeEvent
+              ? `Find beautifully decorated homes for ${activeEvent.name}.`
+              : "Find beautifully decorated holiday homes in your area."}
+          </p>
+        </div>
+        <EventSelector className="w-full max-w-[260px] sm:w-auto" />
+      </div>
 
       <div className="relative mt-5 max-w-md">
         <button
